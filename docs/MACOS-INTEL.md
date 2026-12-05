@@ -23,6 +23,11 @@ cd ~/whatsapp-mcp-decider
 # Ponte (1ª vez à mão, para escanear o QR)
 cd whatsapp-bridge && go build -o whatsapp-bridge . && ./whatsapp-bridge
 # Ctrl+C depois de conectar. A ponte cria store/bridge-token (token da API REST).
+# Sem como escanear o QR (só iPhone)? Pareie por código:
+#   WHATSAPP_PAIR_PHONE=5543999999999 ./whatsapp-bridge   (E.164, só dígitos, sem '+')
+# e no iPhone: WhatsApp > Configurações > Aparelhos conectados > Conectar um aparelho >
+# "Conectar com número de telefone" > digite o código de 8 caracteres (também em pair-code.txt).
+# Detalhes em SETUP-PT.md ("Parear sem QR").
 
 # Filtro
 cd ../whatsapp-decider

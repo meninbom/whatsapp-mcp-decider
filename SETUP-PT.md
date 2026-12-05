@@ -33,6 +33,25 @@ No OpenBot (ou Claude Desktop), adicione o servidor MCP:
 `store/` guarda a sessão, as mensagens e o token da API: **nunca** versione nem compartilhe essa pasta.
 Na 1ª vez a ponte também grava o QR em `qr.txt` (já no `.gitignore`).
 
+### Parear sem QR (código de 8 caracteres, só com o celular)
+
+Se você não consegue escanear o QR mostrado na máquina (ex.: só tem o iPhone), use o código por número:
+
+```bash
+WHATSAPP_PAIR_PHONE=5543999999999 ./whatsapp-bridge.exe   # seu número em E.164, só dígitos, sem '+'
+```
+
+- O número precisa ter 8–15 dígitos (DDI + DDD + número), sem `+`, espaços ou traços; caso contrário a ponte
+  mostra o erro e sai **sem conectar**.
+- A ponte imprime uma linha `PAIRING CODE: ABCD-EFGH` e grava o mesmo código em `pair-code.txt`
+  (permissão 0600, relativo à pasta atual, já no `.gitignore`).
+- No iPhone: **WhatsApp > Configurações > Aparelhos conectados > Conectar um aparelho >
+  "Conectar com número de telefone"** e digite o código de 8 caracteres.
+- O código é de uso único e vale por pouco tempo (~2 min). Ele aparece no stdout/log local: não cole esse log
+  em lugar público enquanto o código estiver válido. Ao parear, ou após 3 min sem parear, a ponte apaga
+  `pair-code.txt` (e `qr.txt`). Sem sucesso, rode de novo para gerar outro código.
+- A variável só vale na 1ª vez (sem sessão em `store/`); depois de pareado ela é ignorada e pode ser removida.
+
 ### Token da API da ponte
 
 `/api/send` e `/api/download` exigem o header `X-Bridge-Token` (comparação em tempo constante).

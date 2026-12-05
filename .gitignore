@@ -4,6 +4,7 @@ whatsapp.log
 # local / sensível
 store/
 qr.txt
+pair-code.txt
 bridge-token
 *.exe
 *.log

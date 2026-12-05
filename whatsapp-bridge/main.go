@@ -806,6 +806,17 @@ func main() {
 	logger := waLog.Stdout("Client", "INFO", true)
 	logger.Infof("Starting WhatsApp client...")
 
+	// Optional phone-number pairing (validated before touching the DB or network)
+	pairPhone := ""
+	if raw := os.Getenv(PairPhoneEnv); raw != "" {
+		p, err := normalizePairPhone(raw)
+		if err != nil {
+			logger.Errorf("Invalid %s: %v", PairPhoneEnv, err)
+			os.Exit(2)
+		}
+		pairPhone = p
+	}
+
 	// Create database connection for storing session data
 	dbLog := waLog.Stdout("Database", "INFO", true)
 
@@ -875,7 +886,16 @@ func main() {
 	connected := make(chan bool, 1)
 
 	// Connect to WhatsApp
-	if client.Store.ID == nil {
+	if client.Store.ID == nil && pairPhone != "" {
+		// New client, pairing via 8-character code typed on the phone (no QR)
+		logger.Infof("Pairing with phone number code (%s set)", PairPhoneEnv)
+		if err := pairWithPhoneCode(client, pairPhone, logger); err != nil {
+			logger.Errorf("Phone-code pairing failed: %v", err)
+			return
+		}
+		fmt.Println("\nSuccessfully connected and authenticated!")
+		connected <- true
+	} else if client.Store.ID == nil {
 		// No ID stored, this is a new client, need to pair with phone
 		qrChan, _ := client.GetQRChannel(context.Background())
 		err = client.Connect()
