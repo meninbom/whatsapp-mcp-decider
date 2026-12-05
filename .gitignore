@@ -1,3 +1,14 @@
 *.db
 claude_desktop_config.json
-whatsapp.log
+whatsapp.log# local / sensível
+store/
+*.exe
+*.log
+*.err
+*.bak*
+.venv/
+transcribe-venv/
+__pycache__/
+whatsapp-decider/config.json
+whatsapp-decider/state.json
+whatsapp-decider/decisions.jsonl

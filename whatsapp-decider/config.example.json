@@ -1,0 +1,45 @@
+{
+  "owner_name": "Seu Nome",
+  "owner_description": "seu cargo e empresa, em inglês (ex.: Customer Success manager at ACME)",
+  "poll_seconds": 10,
+  "quiet_seconds": 90,
+  "max_wait_seconds": 180,
+  "context_messages": 8,
+  "ignore_chat_name_contains": [
+    "Comunicados",
+    "Divulgação",
+    "Divulgacao"
+  ],
+  "ignore_jid_suffixes": [
+    "status@broadcast",
+    "@newsletter",
+    "@broadcast",
+    "SEU_PROPRIO_NUMERO@s.whatsapp.net"
+  ],
+  "include_audio": true,
+  "max_audio_bytes": 3000000,
+  "thresholds": {
+    "needs_kaua": 0.6,
+    "urgency": 2.0,
+    "churn_risk": 0.5,
+    "low_confidence": 0.6,
+    "low_confidence_needs_floor": 0.4,
+    "urgency_needs_floor": 0.3
+  },
+  "business_hours": {
+    "days": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "start": "07:30",
+    "end": "19:00",
+    "off_hours_min_urgency": 2.5
+  },
+  "webhook_url": "https://signal.openbot.run/v1/webhooks/<ID_DA_SUA_ROTINA>",
+  "webhook_event_type": "whatsapp.relevant",
+  "secret_name": "WHATSAPP_DECISION_WEBHOOK_SECRET",
+  "gemini_key_name": "GEMINI_API_KEY"
+}
