@@ -5,6 +5,9 @@
   "quiet_seconds": 90,
   "max_wait_seconds": 180,
   "context_messages": 8,
+  "retry_base_seconds": 60,
+  "retry_max_seconds": 3600,
+  "retry_max_attempts": 8,
   "ignore_chat_name_contains": [
     "Comunicados",
     "Divulgação",
@@ -16,7 +19,10 @@
     "@broadcast",
     "SEU_PROPRIO_NUMERO@s.whatsapp.net"
   ],
-  "include_audio": true,
+  "audio_mode": "local",
+  "transcribe_python": null,
+  "transcribe_script": null,
+  "transcribe_model": "small",
   "max_audio_bytes": 3000000,
   "thresholds": {
     "needs_kaua": 0.6,
@@ -41,5 +47,6 @@
   "webhook_url": "https://signal.openbot.run/v1/webhooks/<ID_DA_SUA_ROTINA>",
   "webhook_event_type": "whatsapp.relevant",
   "secret_name": "WHATSAPP_DECISION_WEBHOOK_SECRET",
-  "gemini_key_name": "GEMINI_API_KEY"
+  "gemini_key_name": "GEMINI_API_KEY",
+  "bridge_url": "http://127.0.0.1:8080/api"
 }
