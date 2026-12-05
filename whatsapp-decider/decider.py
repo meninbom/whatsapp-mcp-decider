@@ -429,6 +429,10 @@ def retry_due(c, now=None):
         if not msgs:
             log({"chat_jid": item["chat_jid"], "event": "retry_dropped", "note": "mensagens não encontradas"})
             continue
+        if c.execute("select 1 from messages where chat_jid=? and rowid>? and is_from_me limit 1",
+                     (item["chat_jid"], max(rids))).fetchone():
+            log({"chat_jid": item["chat_jid"], "event": "retry_dropped", "note": f"{OWNER} já respondeu depois"})
+            continue
         process(c, item["chat_jid"], msgs, now=now, attempts=item["attempts"], decision=item.get("decision"),
                 reasons=item.get("reasons"))
 

@@ -179,6 +179,21 @@ def test_retry_succeeds_later(cfg, monkeypatch):
     assert decider.load_queue() == [] and len(sent) == 1
 
 
+def test_retry_dropped_if_owner_replied_meanwhile(cfg, monkeypatch):
+    import sqlite3
+    sent = _no_send(monkeypatch)
+    monkeypatch.setattr(decider, "_client", FakeClient(exc=RuntimeError("boom")))
+    con, rows = messages(cfg)
+    decider.process(con, rows[0]["chat_jid"], rows, now=1000.0)
+    w = sqlite3.connect(cfg["messages_db"])
+    w.execute("insert into messages (id, chat_jid, sender, content, timestamp, is_from_me) values "
+              "('m3', ?, 'me', 'já vi, resolvo', '2026-12-04 09:05:00', 1)", (rows[0]["chat_jid"],))
+    w.commit(); w.close()
+    fc = FakeClient(result=answer()); monkeypatch.setattr(decider, "_client", fc)
+    decider.retry_due(con, now=5000.0)
+    assert decider.load_queue() == [] and sent == [] and fc.calls == []
+
+
 def test_retry_gives_up_without_triggering(cfg, monkeypatch):
     sent = _no_send(monkeypatch)
     monkeypatch.setattr(decider, "_client", FakeClient(exc=RuntimeError("down")))
