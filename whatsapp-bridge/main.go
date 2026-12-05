@@ -690,10 +690,10 @@ func extractDirectPathFromURL(url string) string {
 // Start a REST API server to expose the WhatsApp client functionality
 var globalStore *MessageStore
 
-func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, port int) {
+func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, port int, token string) {
 	globalStore = messageStore
-	// Handler for sending messages
-	http.HandleFunc("/api/send", func(w http.ResponseWriter, r *http.Request) {
+	// Handler for sending messages (requires X-Bridge-Token)
+	http.HandleFunc("/api/send", requireBridgeToken(token, func(w http.ResponseWriter, r *http.Request) {
 		// Only allow POST requests
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -736,10 +736,10 @@ func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, port 
 			Success: success,
 			Message: message,
 		})
-	})
+	}))
 
-	// Handler for downloading media
-	http.HandleFunc("/api/download", func(w http.ResponseWriter, r *http.Request) {
+	// Handler for downloading media (requires X-Bridge-Token)
+	http.HandleFunc("/api/download", requireBridgeToken(token, func(w http.ResponseWriter, r *http.Request) {
 		// Only allow POST requests
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -787,7 +787,7 @@ func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, port 
 			Filename: filename,
 			Path:     path,
 		})
-	})
+	}))
 
 	// Start the server
 	serverAddr := fmt.Sprintf("127.0.0.1:%d", port)
@@ -924,8 +924,16 @@ func main() {
 
 	fmt.Println("\n✓ Connected to WhatsApp! Type 'help' for commands.")
 
+	// Shared secret for the REST API (env WHATSAPP_BRIDGE_TOKEN or store/bridge-token)
+	token, err := loadOrCreateBridgeToken(DefaultBridgeTokenFile)
+	if err != nil {
+		logger.Errorf("Failed to load bridge token, refusing to start REST API: %v", err)
+		return
+	}
+	fmt.Printf("REST API requires header %s (token from WHATSAPP_BRIDGE_TOKEN or %s)\n", BridgeTokenHeader, DefaultBridgeTokenFile)
+
 	// Start REST API server
-	startRESTServer(client, messageStore, 8080)
+	startRESTServer(client, messageStore, 8080, token)
 
 	// Create a channel to keep the main goroutine alive
 	exitChan := make(chan os.Signal, 1)
