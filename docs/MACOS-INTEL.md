@@ -45,9 +45,9 @@ python3 -m venv transcribe-venv && transcribe-venv/bin/pip install -r transcribe
 ```
 
 No `config.json`: `"audio_mode": "local"` e `"transcribe_python": "../transcribe-venv/bin/python"`.
-Atenção: `ctranslate2`/`onnxruntime` (dependências do faster-whisper) nem sempre publicam wheels para macOS x86_64.
-O CI tem um passo informativo ("transcribe: wheels disponíveis?") que mostra se as versões fixadas instalam no Intel.
-Se não instalarem, use `audio_mode: "off"` (ou `"gemini"`, sabendo que o áudio vai para o Google).
+As versões fixadas instalam no Intel só com wheels (o CI confere). Detalhe: o `onnxruntime` parou de publicar
+wheels macOS x86_64 depois da 1.23.x, então no Mac Intel o pip escolhe a 1.23.2; se um dia isso quebrar, use
+`audio_mode: "off"` (ou `"gemini"`, sabendo que o áudio vai para o Google).
 
 ## Chaves
 

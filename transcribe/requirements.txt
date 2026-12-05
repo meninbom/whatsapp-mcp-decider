@@ -1,4 +1,4 @@
-# Versões fixadas. Em macOS Intel confira o job "transcribe-wheels" do CI: ctranslate2/onnxruntime
-# podem não publicar wheels x86_64 para macOS em todas as versões.
+# Versões fixadas (Python 3.11+). Conferido com wheels em macOS x86_64, Linux e Windows: no Mac Intel o
+# resolvedor escolhe onnxruntime 1.23.2, a última versão com wheel macOS x86_64.
 faster-whisper==1.2.1
-numpy==2.5.5
+numpy==2.4.6

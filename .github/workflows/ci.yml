@@ -77,11 +77,11 @@ jobs:
           uv sync --locked
           uv run pytest -q tests
 
-      - name: "transcribe: wheels disponíveis? (informativo)"
-        continue-on-error: true
+      - name: "transcribe: deps instalam só com wheels"
         run: |
           python -m venv /tmp/tr && /tmp/tr/bin/pip install --only-binary=:all: -r transcribe/requirements.txt
           /tmp/tr/bin/python -c "import faster_whisper, ctranslate2; print('faster-whisper ok', ctranslate2.__version__)"
+          /tmp/tr/bin/pip freeze | grep -iE "ctranslate2|onnxruntime|numpy|av=="
 
       - name: "macos/: lint dos scripts e plists"
         if: runner.os == 'macOS'
