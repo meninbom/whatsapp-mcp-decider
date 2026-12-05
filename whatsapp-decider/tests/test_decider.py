@@ -196,7 +196,7 @@ def test_backoff_grows_and_caps(cfg):
 
 def test_delivery_failure_requeues_with_decision(cfg, monkeypatch):
     def boom(ev):
-        raise decider.DeliveryError("http 500")
+        raise decider.sinks.SinkError("http 500")
     monkeypatch.setattr(decider, "send_webhook", boom)
     monkeypatch.setattr(decider, "_client", FakeClient(result=answer()))
     con, rows = messages(cfg)

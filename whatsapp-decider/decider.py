@@ -1,6 +1,6 @@
 """whatsapp-decider: lê mensagens novas do whatsapp-bridge, decide com a
 Gemini Decisions API se o dono deve ser acionado e, se sim, chama o webhook
-assinado do OpenBot.
+de uma plataforma de agente (OpenBot, webhook genérico, Grok...; ver sinks.py).
 
 Uso:
   python decider.py                 # serviço contínuo
@@ -9,11 +9,13 @@ Uso:
 
 Fail-closed: sem uma decisão válida da API, NUNCA aciona. Erros temporários vão
 para uma fila persistente (retry_queue.json) e são reprocessados com backoff.
-Sem a chave do webhook, roda em modo a seco: decide e registra, mas não envia.
+Com o sink openbot sem a chave do webhook, roda em modo a seco: decide e registra, mas não envia.
 O log (decisions.jsonl) guarda só nomes de conversa e notas, nunca o texto.
 """
-import argparse, base64, glob, hashlib, hmac, json, math, os, sqlite3, subprocess, sys, time, uuid, urllib.request
+import argparse, base64, glob, json, math, os, sqlite3, subprocess, sys, time, urllib.request
 from datetime import datetime
+
+import sinks
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -90,7 +92,7 @@ def build_questions(owner, owner_desc):
 
 def configure(cfg):
     """Aplica uma config (dict). Chamado por main() e pelos testes."""
-    global CFG, TH, OWNER, QUESTIONS, PATHS, _client
+    global CFG, TH, OWNER, QUESTIONS, PATHS, _client, _sink
     CFG, TH = cfg, cfg["thresholds"]
     OWNER = cfg.get("owner_name", "Kauã")
     QUESTIONS = build_questions(OWNER, cfg.get("owner_description", "Customer Success manager at TekNorte, a Domínio software reseller"))
@@ -101,7 +103,7 @@ def configure(cfg):
         "queue": os.path.join(state_dir, "retry_queue.json"),
         "log": os.path.join(state_dir, "decisions.jsonl"),
     }
-    _client = None
+    _client = _sink = None
     return cfg
 
 
@@ -321,33 +323,20 @@ def build_event(jid, name, incoming, d, reasons):
     }
 
 
-class DeliveryError(Exception):
-    pass
+_sink = None
+def get_sink():
+    """Sink escolhido na config (ver sinks.py). Montado uma vez; erro de config aborta na partida."""
+    global _sink
+    if _sink is None:
+        _sink = sinks.build_sink(CFG, key)
+    return _sink
 
 
 def send_webhook(event):
-    secret = key(CFG["secret_name"])
-    if not secret:
-        return "dry-run (sem chave do webhook)"
-    body = json.dumps({"type": CFG["webhook_event_type"], "occurredAt": datetime.now().astimezone().isoformat(), "data": event},
-                      ensure_ascii=False).encode()
-    ts, did = str(int(time.time())), "wa-" + uuid.uuid4().hex
-    sig = hmac.new(secret.encode(), f"{ts}.{did}.".encode() + body, hashlib.sha256).hexdigest()
-    req = urllib.request.Request(CFG["webhook_url"], data=body, method="POST", headers={
-        "Content-Type": "application/json", "x-openbot-timestamp": ts, "x-openbot-delivery-id": did,
-        "x-openbot-signature": "sha256=" + sig})
-    err = None
-    for attempt in range(3):
-        try:
-            return f"http {urllib.request.urlopen(req, timeout=20).status}"
-        except urllib.error.HTTPError as e:
-            if e.code != 503:
-                raise DeliveryError(f"http {e.code}")
-            err = "http 503"
-        except Exception as e:
-            err = type(e).__name__
-        time.sleep(5 * (attempt + 1))
-    raise DeliveryError(f"falhou após 3 tentativas ({err})")
+    """Entrega o evento ao sink configurado. Levanta sinks.SinkError em falha (a fila reenvia)."""
+    sink = get_sink()
+    sink.deliver(event)
+    return sink.describe()
 
 
 # ---- fila persistente de reprocessamento -------------------------------------------------------
@@ -452,12 +441,16 @@ def rows_after(c, rowid):
 def run(dry=False):
     require_gemini_key()
     audio_mode()  # valida cedo
+    try:
+        sink = get_sink()
+    except sinks.SinkConfigError as e:
+        raise SystemExit(f"ERRO na config do sink: {e}")
     st = json.load(open(PATHS["state"])) if os.path.exists(PATHS["state"]) else {}
     with db() as c:
         last = st.get("rowid") or c.execute("select max(rowid) from messages").fetchone()[0] or 0
     pending = {}  # jid -> {"msgs": [...], "first": t, "last": t}
-    live = key(CFG["secret_name"]) and not dry
-    log({"event": "start", "mode": "live" if live else "dry-run"})
+    live = not dry and not getattr(sink, "dry_run", False)
+    log({"event": "start", "mode": "live" if live else "dry-run", "sink": sink.describe()})
     while True:
         try:
             with db() as c:

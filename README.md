@@ -10,7 +10,8 @@ O que este fork acrescenta:
 - **Servidor MCP (Python, `whatsapp-mcp-server/`)**: **somente leitura por padrão**. O `send_message` só aparece
   com `WHATSAPP_MCP_ENABLE_SEND=1`.
 - **Filtro (`whatsapp-decider/`)**: lê as mensagens novas, decide com a Gemini Decisions API se precisam de você e
-  avisa uma plataforma de agente. **Fail-closed**: sem decisão válida, nunca aciona.
+  avisa uma plataforma de agente (OpenBot, webhook genérico, Grok, stdout/arquivo; ver
+  [docs/SINKS.md](docs/SINKS.md)). **Fail-closed**: sem decisão válida, nunca aciona.
 - **Transcrição local (`transcribe/`)**: áudios em português com faster-whisper, sem sair da máquina.
 - **Reinício automático**: `.vbs` para Windows (`windows/`).
 

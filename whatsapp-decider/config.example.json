@@ -44,9 +44,12 @@
     "end": "19:00",
     "off_hours_min_urgency": 2.5
   },
-  "webhook_url": "https://signal.openbot.run/v1/webhooks/<ID_DA_SUA_ROTINA>",
-  "webhook_event_type": "whatsapp.relevant",
-  "secret_name": "WHATSAPP_DECISION_WEBHOOK_SECRET",
+  "sink": {
+    "type": "openbot",
+    "url": "https://signal.openbot.run/v1/webhooks/<ID_DA_SUA_ROTINA>",
+    "event_type": "whatsapp.relevant",
+    "secret_name": "WHATSAPP_DECISION_WEBHOOK_SECRET"
+  },
   "gemini_key_name": "GEMINI_API_KEY",
   "bridge_url": "http://127.0.0.1:8080/api"
 }

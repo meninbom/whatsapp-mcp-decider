@@ -4,7 +4,7 @@ Fork de [lharries/whatsapp-mcp](https://github.com/lharries/whatsapp-mcp) (MIT) 
 
 - **Ponte (Go)**: download de mídia corrigido (mantém o token da URL), mensagens enviadas pelo conector gravadas no histórico, recibos de entrega no log e API REST exigindo o header `X-Bridge-Token`.
 - **Transcrição local** (`transcribe/`): áudios do WhatsApp em português com faster-whisper, sem mandar áudio para fora.
-- **Filtro com Gemini Decisions API** (`whatsapp-decider/`): lê as mensagens novas, decide se precisam de você e, se sim, aciona um agente do OpenBot por webhook assinado.
+- **Filtro com Gemini Decisions API** (`whatsapp-decider/`): lê as mensagens novas, decide se precisam de você e, se sim, avisa uma plataforma de agente (OpenBot, webhook genérico, Grok; ver [docs/SINKS.md](docs/SINKS.md)).
 - **Reinício automático no Windows** (`windows/`): scripts .vbs para a pasta Inicializar que religam a ponte e o filtro se caírem.
 
 ```
@@ -72,9 +72,12 @@ transcribe-venv/Scripts/python transcribe/transcribe.py <audio.ogg>
 ```bash
 cd whatsapp-decider
 python -m venv .venv && .venv/Scripts/pip install -r requirements.txt
-cp config.example.json config.json   # edite owner_name, owner_description, webhook_url e seu número em ignore_jid_suffixes
+cp config.example.json config.json   # edite owner_name, owner_description, sink.url e seu número em ignore_jid_suffixes
 ```
 
+   A seção `"sink"` escolhe a plataforma avisada: `openbot` (padrão), `generic_webhook`, `grok_bot`, `stdout` ou
+   `file`. Formato do payload e config de cada uma: [docs/SINKS.md](docs/SINKS.md). Para integrar outra plataforma:
+   [docs/ADDING-A-PLATFORM.md](docs/ADDING-A-PLATFORM.md). Configs antigas com `webhook_url`/`secret_name` continuam valendo.
 4. Chaves: defina as variáveis de ambiente `GEMINI_API_KEY` e `WHATSAPP_DECISION_WEBHOOK_SECRET` (ou salve-as no cofre de chaves do OpenBot com esses nomes).
 5. Teste a seco num intervalo antigo (não envia nada):
 
