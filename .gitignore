@@ -17,3 +17,5 @@ whatsapp-decider/config.json
 whatsapp-decider/state.json
 whatsapp-decider/retry_queue.json*
 whatsapp-decider/decisions.jsonl
+whatsapp-bridge/whatsapp-bridge
+dist/

@@ -1,2 +1,4 @@
-faster-whisper
-numpy
+# Versões fixadas. Em macOS Intel confira o job "transcribe-wheels" do CI: ctranslate2/onnxruntime
+# podem não publicar wheels x86_64 para macOS em todas as versões.
+faster-whisper==1.2.1
+numpy==2.5.5

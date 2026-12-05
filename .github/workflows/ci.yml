@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "fix/**", "feat/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-26-intel = macOS x86_64 (labels conferidos em docs.github.com e actions/runner-images, 2026-12)
+        os: [ubuntu-latest, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: whatsapp-bridge/go.mod
+          cache-dependency-path: whatsapp-bridge/go.sum
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Arquitetura e versões
+        run: |
+          echo "uname -m: $(uname -m)"
+          uname -a
+          go version
+          python --version
+          uv --version
+          if [ "$RUNNER_OS" = "macOS" ]; then sw_vers; sysctl -n machdep.cpu.brand_string; fi
+
+      - name: "bridge: go vet / test / build"
+        working-directory: whatsapp-bridge
+        env:
+          CGO_ENABLED: "1"
+        run: |
+          go vet ./...
+          go test ./...
+          go build -o whatsapp-bridge .
+          file whatsapp-bridge
+
+      - name: "bridge: build darwin/amd64 (nativo, cgo)"
+        if: runner.os == 'macOS'
+        working-directory: whatsapp-bridge
+        env:
+          CGO_ENABLED: "1"
+          GOOS: darwin
+          GOARCH: amd64
+        run: |
+          mkdir -p ../dist
+          go build -trimpath -o ../dist/whatsapp-bridge-darwin-amd64 .
+          file ../dist/whatsapp-bridge-darwin-amd64 | tee /dev/stderr | grep -q 'x86_64'
+
+      - name: "decider: deps (só wheels) + pytest"
+        working-directory: whatsapp-decider
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --only-binary=:all: -r requirements-dev.txt
+          .venv/bin/python -m pytest -q tests
+          .venv/bin/python decider.py --help
+
+      - name: "mcp server: uv sync (lock) + pytest"
+        working-directory: whatsapp-mcp-server
+        run: |
+          uv sync --locked
+          uv run pytest -q tests
+
+      - name: "transcribe: wheels disponíveis? (informativo)"
+        continue-on-error: true
+        run: |
+          python -m venv /tmp/tr && /tmp/tr/bin/pip install --only-binary=:all: -r transcribe/requirements.txt
+          /tmp/tr/bin/python -c "import faster_whisper, ctranslate2; print('faster-whisper ok', ctranslate2.__version__)"
+
+      - name: "macos/: lint dos scripts e plists"
+        if: runner.os == 'macOS'
+        run: |
+          for f in macos/*.sh; do sh -n "$f"; done
+          for f in macos/*.plist; do plutil -lint "$f"; done
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: whatsapp-bridge-darwin-amd64
+          path: dist/whatsapp-bridge-darwin-amd64
+          retention-days: 7

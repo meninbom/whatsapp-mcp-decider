@@ -14,7 +14,7 @@ WhatsApp → ponte (Go, store/messages.db) → filtro local → Gemini Decision 
 
 ## Requisitos
 
-Go 1.26+, Python 3.11+, [uv](https://docs.astral.sh/uv/), ffmpeg (para transcrição), Windows (para os .vbs; em Linux/macOS use systemd/launchd).
+Go 1.26+, Python 3.11+, [uv](https://docs.astral.sh/uv/), ffmpeg (para transcrição), Windows (para os .vbs) ou macOS (launchd em `macos/`; Mac Intel: [docs/MACOS-INTEL.md](docs/MACOS-INTEL.md)).
 
 ## 1. Ponte e MCP
 
@@ -71,7 +71,7 @@ transcribe-venv/Scripts/python transcribe/transcribe.py <audio.ogg>
 
 ```bash
 cd whatsapp-decider
-python -m venv .venv && .venv/Scripts/pip install -r requirements.txt
+python -m venv .venv && .venv/Scripts/pip install -r requirements.txt   # macOS/Linux: .venv/bin/pip
 cp config.example.json config.json   # edite owner_name, owner_description, sink.url e seu número em ignore_jid_suffixes
 ```
 

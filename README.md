@@ -13,7 +13,9 @@ O que este fork acrescenta:
   avisa uma plataforma de agente (OpenBot, webhook genérico, Grok, stdout/arquivo; ver
   [docs/SINKS.md](docs/SINKS.md)). **Fail-closed**: sem decisão válida, nunca aciona.
 - **Transcrição local (`transcribe/`)**: áudios em português com faster-whisper, sem sair da máquina.
-- **Reinício automático**: `.vbs` para Windows (`windows/`).
+- **Reinício automático**: `.vbs` para Windows (`windows/`) e launchd para macOS (`macos/`, ver
+  [docs/MACOS-INTEL.md](docs/MACOS-INTEL.md)).
+- **CI**: build e testes em Ubuntu e macOS Intel (x86_64).
 
 ```
 WhatsApp → ponte (Go, store/messages.db) → filtro → Gemini Decisions API → webhook (OpenBot, …) → agente
