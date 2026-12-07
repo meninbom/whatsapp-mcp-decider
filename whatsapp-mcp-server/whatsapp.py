@@ -8,7 +8,25 @@ import json
 import audio
 
 MESSAGES_DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'whatsapp-bridge', 'store', 'messages.db')
-WHATSAPP_API_BASE_URL = "http://localhost:8080/api"
+WHATSAPP_API_BASE_URL = os.environ.get("WHATSAPP_BRIDGE_URL", "http://localhost:8080/api")
+BRIDGE_TOKEN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'whatsapp-bridge', 'store', 'bridge-token')
+
+
+def bridge_headers() -> dict:
+    """Header X-Bridge-Token required by the bridge REST API.
+
+    Token comes from env WHATSAPP_BRIDGE_TOKEN or from the file the bridge
+    writes on first start (whatsapp-bridge/store/bridge-token).
+    """
+    token = os.environ.get("WHATSAPP_BRIDGE_TOKEN", "").strip()
+    if not token:
+        try:
+            with open(os.environ.get("WHATSAPP_BRIDGE_TOKEN_FILE", BRIDGE_TOKEN_FILE), encoding="utf-8") as f:
+                token = f.read().strip()
+        except OSError:
+            token = ""
+    return {"X-Bridge-Token": token}
+
 
 @dataclass
 class Message:
@@ -634,7 +652,7 @@ def send_message(recipient: str, message: str) -> Tuple[bool, str]:
             "message": message,
         }
         
-        response = requests.post(url, json=payload)
+        response = requests.post(url, json=payload, headers=bridge_headers(), timeout=60)
         
         # Check if the request was successful
         if response.status_code == 200:
@@ -668,7 +686,7 @@ def send_file(recipient: str, media_path: str) -> Tuple[bool, str]:
             "media_path": media_path
         }
         
-        response = requests.post(url, json=payload)
+        response = requests.post(url, json=payload, headers=bridge_headers(), timeout=60)
         
         # Check if the request was successful
         if response.status_code == 200:
@@ -708,7 +726,7 @@ def send_audio_message(recipient: str, media_path: str) -> Tuple[bool, str]:
             "media_path": media_path
         }
         
-        response = requests.post(url, json=payload)
+        response = requests.post(url, json=payload, headers=bridge_headers(), timeout=60)
         
         # Check if the request was successful
         if response.status_code == 200:
@@ -741,7 +759,7 @@ def download_media(message_id: str, chat_jid: str) -> Optional[str]:
             "chat_jid": chat_jid
         }
         
-        response = requests.post(url, json=payload)
+        response = requests.post(url, json=payload, headers=bridge_headers(), timeout=60)
         
         if response.status_code == 200:
             result = response.json()

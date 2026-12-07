@@ -690,10 +690,10 @@ func extractDirectPathFromURL(url string) string {
 // Start a REST API server to expose the WhatsApp client functionality
 var globalStore *MessageStore
 
-func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, port int) {
+func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, port int, token string) {
 	globalStore = messageStore
-	// Handler for sending messages
-	http.HandleFunc("/api/send", func(w http.ResponseWriter, r *http.Request) {
+	// Handler for sending messages (requires X-Bridge-Token)
+	http.HandleFunc("/api/send", requireBridgeToken(token, func(w http.ResponseWriter, r *http.Request) {
 		// Only allow POST requests
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -736,10 +736,10 @@ func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, port 
 			Success: success,
 			Message: message,
 		})
-	})
+	}))
 
-	// Handler for downloading media
-	http.HandleFunc("/api/download", func(w http.ResponseWriter, r *http.Request) {
+	// Handler for downloading media (requires X-Bridge-Token)
+	http.HandleFunc("/api/download", requireBridgeToken(token, func(w http.ResponseWriter, r *http.Request) {
 		// Only allow POST requests
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -787,7 +787,7 @@ func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, port 
 			Filename: filename,
 			Path:     path,
 		})
-	})
+	}))
 
 	// Start the server
 	serverAddr := fmt.Sprintf("127.0.0.1:%d", port)
@@ -805,6 +805,17 @@ func main() {
 	// Set up logger
 	logger := waLog.Stdout("Client", "INFO", true)
 	logger.Infof("Starting WhatsApp client...")
+
+	// Optional phone-number pairing (validated before touching the DB or network)
+	pairPhone := ""
+	if raw := os.Getenv(PairPhoneEnv); raw != "" {
+		p, err := normalizePairPhone(raw)
+		if err != nil {
+			logger.Errorf("Invalid %s: %v", PairPhoneEnv, err)
+			os.Exit(2)
+		}
+		pairPhone = p
+	}
 
 	// Create database connection for storing session data
 	dbLog := waLog.Stdout("Database", "INFO", true)
@@ -875,7 +886,16 @@ func main() {
 	connected := make(chan bool, 1)
 
 	// Connect to WhatsApp
-	if client.Store.ID == nil {
+	if client.Store.ID == nil && pairPhone != "" {
+		// New client, pairing via 8-character code typed on the phone (no QR)
+		logger.Infof("Pairing with phone number code (%s set)", PairPhoneEnv)
+		if err := pairWithPhoneCode(client, pairPhone, logger); err != nil {
+			logger.Errorf("Phone-code pairing failed: %v", err)
+			return
+		}
+		fmt.Println("\nSuccessfully connected and authenticated!")
+		connected <- true
+	} else if client.Store.ID == nil {
 		// No ID stored, this is a new client, need to pair with phone
 		qrChan, _ := client.GetQRChannel(context.Background())
 		err = client.Connect()
@@ -924,8 +944,16 @@ func main() {
 
 	fmt.Println("\n✓ Connected to WhatsApp! Type 'help' for commands.")
 
+	// Shared secret for the REST API (env WHATSAPP_BRIDGE_TOKEN or store/bridge-token)
+	token, err := loadOrCreateBridgeToken(DefaultBridgeTokenFile)
+	if err != nil {
+		logger.Errorf("Failed to load bridge token, refusing to start REST API: %v", err)
+		return
+	}
+	fmt.Printf("REST API requires header %s (token from WHATSAPP_BRIDGE_TOKEN or %s)\n", BridgeTokenHeader, DefaultBridgeTokenFile)
+
 	// Start REST API server
-	startRESTServer(client, messageStore, 8080)
+	startRESTServer(client, messageStore, 8080, token)
 
 	// Create a channel to keep the main goroutine alive
 	exitChan := make(chan os.Signal, 1)

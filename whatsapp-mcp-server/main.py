@@ -1,3 +1,4 @@
+import os
 from typing import List, Dict, Any, Optional
 from mcp.server.fastmcp import FastMCP
 from whatsapp import (
@@ -17,6 +18,12 @@ from whatsapp import (
 
 # Initialize FastMCP server
 mcp = FastMCP("whatsapp")
+
+
+def send_enabled() -> bool:
+    """Sending is opt-in: messages read here come from third parties and may carry
+    prompt injection. Set WHATSAPP_MCP_ENABLE_SEND=1 to expose send_message."""
+    return os.environ.get("WHATSAPP_MCP_ENABLE_SEND", "").strip().lower() in ("1", "true", "yes")
 
 @mcp.tool()
 def search_contacts(query: str) -> List[Dict[str, Any]]:
@@ -154,7 +161,7 @@ def get_message_context(
     context = whatsapp_get_message_context(message_id, before, after)
     return context
 
-@mcp.tool()
+# Registered below only when send_enabled() (opt-in).
 def send_message(
     recipient: str,
     message: str
@@ -182,6 +189,9 @@ def send_message(
         "success": success,
         "message": status_message
     }
+
+if send_enabled():
+    mcp.tool()(send_message)
 
 # disabled (read-only): @mcp.tool()
 def send_file(recipient: str, media_path: str) -> Dict[str, Any]:

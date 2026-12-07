@@ -1,7 +1,11 @@
 *.db
 claude_desktop_config.json
-whatsapp.log# local / sensível
+whatsapp.log
+# local / sensível
 store/
+qr.txt
+pair-code.txt
+bridge-token
 *.exe
 *.log
 *.err
@@ -9,6 +13,10 @@ store/
 .venv/
 transcribe-venv/
 __pycache__/
+.pytest_cache/
 whatsapp-decider/config.json
 whatsapp-decider/state.json
+whatsapp-decider/retry_queue.json*
 whatsapp-decider/decisions.jsonl
+whatsapp-bridge/whatsapp-bridge
+dist/
