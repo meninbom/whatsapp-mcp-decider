@@ -187,6 +187,22 @@ def test_grok_standard_webhooks_signature(http, event):
     assert_untrusted(http.body())
 
 
+def test_grok_stripe_style_signature(http, event):
+    # segredo whsec_ usado CRU (sem base64-decodar), header webhook-signature "t=...,v1=<hex>"
+    secret = "whsec_" + base64.b64encode(b"0123456789abcdef0123456789abcdef").decode()
+    sinks.build_sink({"sink": {"type": "grok_bot", "url": "https://api2.example/automations/webhook/x",
+                               "signature": {"scheme": "stripe_style", "secret_name": "GROK_WEBHOOK_SECRET"}}},
+                     keys(GROK_WEBHOOK_SECRET=secret)).deliver(event)
+    req = http.reqs[0]
+    sig = http.header("webhook-signature")
+    parts = dict(p.split("=", 1) for p in sig.split(","))
+    assert set(parts) == {"t", "v1"} and parts["t"].isdigit()
+    expected = hmac.new(secret.encode(), f"{parts['t']}.".encode() + req.data, hashlib.sha256).hexdigest()
+    assert parts["v1"] == expected
+    assert http.header("webhook-id") is None and http.header("webhook-timestamp") is None
+    assert_untrusted(http.body())
+
+
 def test_grok_secret_optional(http, event):
     s = sinks.build_sink({"sink": {"type": "grok_bot", "url": "https://grok.example/trigger"}}, keys())
     s.deliver(event)

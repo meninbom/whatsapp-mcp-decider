@@ -142,7 +142,17 @@ def sign_standard_webhooks(secret):
     return sign
 
 
-SCHEMES = ("none", "hmac_sha256_hex", "standard_webhooks", "openbot")
+def sign_stripe_style(secret):
+    """Estilo Stripe no header webhook-signature: "t=<unix s>,v1=<hex HMAC-SHA256(segredo, "{t}." + corpo)>".
+    O segredo entra como string UTF-8 crua (o prefixo whsec_ NÃO é removido nem base64-decodado)."""
+    def sign(body):
+        ts = str(int(time.time()))
+        sig = hmac.new(secret.encode(), f"{ts}.".encode() + body, hashlib.sha256).hexdigest()
+        return {"webhook-signature": f"t={ts},v1={sig}"}
+    return sign
+
+
+SCHEMES = ("none", "hmac_sha256_hex", "standard_webhooks", "stripe_style", "openbot")
 
 
 # ---- adapters ------------------------------------------------------------------------------------
@@ -207,6 +217,8 @@ class GenericWebhookSink(Sink):
             elif scheme == "hmac_sha256_hex":
                 self.sign = sign_hmac_hex(secret, sig.get("header", "X-Signature"), sig.get("prefix", "sha256="),
                                           sig.get("timestamp_header"))
+            elif scheme == "stripe_style":
+                self.sign = sign_stripe_style(secret)
             else:
                 self.sign = sign_standard_webhooks(secret)
 

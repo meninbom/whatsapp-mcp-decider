@@ -99,6 +99,10 @@ Sem o segredo: modo a seco (registra, não envia).
   - `standard_webhooks`: headers `webhook-id`, `webhook-timestamp`,
     `webhook-signature: v1,<base64 HMAC-SHA256(chave, "{id}.{timestamp}." + corpo)>`. Se o segredo começar com
     `whsec_`, a chave é o base64 decodificado do resto; senão, os bytes UTF-8 do segredo.
+  - `stripe_style`: header `webhook-signature: t=<unix s>,v1=<hex HMAC-SHA256(segredo, "{t}." + corpo)>`, com o
+    segredo como string UTF-8 crua (inclusive o prefixo `whsec_`). É o formato que os gatilhos de webhook de
+    rotina em `api2.cursor.sh/automations/webhook/...` aceitaram em 2026-12-07 (HTTP 200); com
+    `standard_webhooks` o mesmo gatilho respondeu `401`.
   - `openbot`: o mesmo esquema do sink `openbot`.
   - `optional: true`: se o segredo não existir, envia sem assinatura (senão o filtro aborta na partida).
 - Retry: 429 e 5xx/erro de rede tentam 3 vezes com espera; outros 4xx falham na hora. Se ainda falhar, o
